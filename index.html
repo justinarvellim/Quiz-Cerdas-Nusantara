@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quiz Cerdas Nusantara</title>
+<style>
+:root {
+--primary-red: #D32F2F;
+--primary-dark: #B71C1C;
+--accent-gold: #FFC107;
+--text-dark: #333;
+--text-light: #fff;
+--success: #4CAF50;
+--error: #F44336;
+--bg-gradient: linear-gradient(135deg, #ff4b1f, #ff9068); /* Sunset Indonesia vibe */
+}
+
+* {
+box-sizing: border-box;
+margin: 0;
+padding: 0;
+font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+body {
+background: var(--bg-gradient);
+min-height: 100vh;
+display: flex;
+justify-content: center;
+align-items: center;
+padding: 20px;
+color: var(--text-dark);
+}
+
+/* Container Utama */
+.game-container {
+background: white;
+width: 100%;
+max-width: 600px;
+border-radius: 20px;
+box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+overflow: hidden;
+position: relative;
+min-height: 500px;
+display: flex;
+flex-direction: column;
+}
+
+/* Header Game */
+.header {
+padding: 20px;
+background: var(--primary-red);
+color: white;
+display: flex;
+justify-content: space-between;
+align-items: center;
+font-weight: bold;
+box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+}
+
+.stats-box {
+display: flex;
+gap: 15px;
+font-size: 0.9rem;
+}
+
+.stat-item {
+background: rgba(255,255,255,0.2);
+padding: 5px 10px;
+border-radius: 8px;
+display: flex;
+align-items: center;
+gap: 5px;
+}
+
+/* Progress Bar */
+.progress-container {
+width: 100%;
+height: 6px;
+background: #eee;
+}
+
+.progress-bar {
+height: 100%;
+background: var(--accent-gold);
+width: 0%;
+transition: width 0.4s ease;
+}
+
+/* Layar (Start, Game, End) */
+.screen {
+flex: 1;
+padding: 30px;
+display: none; /* Hidden by default */
+flex-direction: column;
+justify-content: center;
+align-items: center;
+text-align: center;
+animation: fadeIn 0.5s ease;
+}
+
+.screen.active {
+display: flex;
+}
+
+/* Konten Soal */
+.question-meta {
+margin-bottom: 15px;
+color: var(--primary-red);
+font-weight: bold;
+text-transform: uppercase;
+letter-spacing: 1px;
+font-size: 0.9rem;
+}
+
+.timer-display {
+font-size: 1.5rem;
+font-weight: bold;
+color: var(--text-dark);
+margin-bottom: 20px;
+width: 60px;
+height: 60px;
+border-radius: 50%;
+border: 4px solid var(--primary-red);
+display: flex;
+justify-content: center;
+align-items: center;
+margin: 0 auto 20px auto;
+}
+
+.timer-display.danger {
+color: var(--error);
+border-color: var(--error);
+animation: pulse 1s infinite;
+}
+
+h2.question-text {
+margin-bottom: 30px;
+font-size: 1.3rem;
+line-height: 1.5;
+}
+
+/* Pilihan Jawaban */
+.options-grid {
+display: grid;
+grid-template-columns: 1fr;
+gap: 15px;
+width: 100%;
+}
+
+.btn-option {
+background: #f8f9fa;
+border: 2px solid #e9ecef;
+padding: 15px;
+border-radius: 12px;
+font-size: 1rem;
+cursor: pointer;
+transition: all 0.2s ease;
+text-align: left;
+position: relative;
+overflow: hidden;
+}
+
+.btn-option:hover:not(.disabled) {
+border-color: var(--primary-red);
+background: #fff5f5;
+transform: translateY(-2px);
+}
+
+.btn-option.correct {
+background: var(--success);
+color: white;
+border-color: var(--success);
+}
+
+.btn-option.wrong {
+background: var(--error);
+color: white;
+border-color: var(--error);
+}
+
+.btn-option.disabled {
+cursor: default;
+opacity: 0.7;
+}
+
+/* Tombol Utama */
+.btn-primary {
+background: var(--primary-red);
+color: white;
+border: none;
+padding: 15px 40px;
+font-size: 1.1rem;
+border-radius: 30px;
+cursor: pointer;
+box-shadow: 0 4px 15px rgba(211, 47, 47, 0.4);
+transition: transform 0.2s;
+margin-top: 20px;
+}
+
+.btn-primary:hover {
+background: var(--primary-dark);
+transform: scale(1.05);
+}
+
+/* Badge Result */
+.badge-container {
+margin: 20px 0;
+padding: 20px;
+background: #fff8e1;
+border: 2px dashed var(--accent-gold);
+border-radius: 15px;
+display: none; /* Hidden unless qualified */
+}
+
+.badge-icon {
+font-size: 3rem;
+margin-bottom: 10px;
+}
+
+/* Animations */
+@keyframes fadeIn {
+from { opacity: 0; transform: translateY(10px); }
+to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes pulse {
+0% { transform: scale(1); }
+50% { transform: scale(1.1); }
+100% { transform: scale(1); }
+}
+
+/* Responsif Tablet/Desktop */
+@media (min-width: 600px) {
+.options-grid {
+grid-template-columns: 1fr 1fr;
+}
+h2.question-text {
+font-size: 1.5rem;
+}
+}
+</style>
+</head>
+<body>
+
+<div class="game-container">
+<!-- Header: Score & Level -->
+<div class="header">
+<div class="logo">Quiz Nusantara 🇮🇩</div>
+<div class="stats-box">
+<div class="stat-item">
+<span>⭐</span> <span id="score">0</span>
+</div>
+<div class="stat-item">
+<span>Lvl</span> <span id="level-display">1</span>
+</div>
+</div>
+</div>
+
+<!-- Progress Bar -->
+<div class="progress-container">
+<div class="progress-bar" id="progress-bar"></div>
+</div>
+
+<!-- Screen 1: Start Menu -->
+<div id="start-screen" class="screen active">
+<h1 style="color: var(--primary-red); margin-bottom: 10px;">Selamat Datang!</h1>
+<p style="margin-bottom: 30px; color: #666;">Uji wawasan kebangsaanmu. Raih skor tertinggi dan jadilah Ahli Nusantara!</p>
+
+<div style="text-align: left; background: #f9f9f9; padding: 20px; border-radius: 10px; margin-bottom: 20px; font-size: 0.9rem;">
+<strong>Aturan Main:</strong>
+<ul style="margin-left: 20px; margin-top: 5px;">
+<li>✅ Benar: <b>+10 Poin</b></li>
+<li>❌ Salah/Waktu Habis: <b>-5 Poin</b></li>
+<li>🏆 Badge Ahli: Skor > 80</li>
+<li>⏳ Waktu semakin cepat di setiap level!</li>
+</ul>
+</div>
+
+<button class="btn-primary" onclick="startGame()">Mulai Petualangan</button>
+</div>
+
+<!-- Screen 2: Gameplay -->
+<div id="game-screen" class="screen">
+<div class="question-meta">
+<span id="current-level-text">Level 1 - Mudah</span>
+</div>
+
+<div class="timer-display" id="timer">20</div>
+
+<h2 class="question-text" id="question-text">Loading Soal...</h2>
+
+<div class="options-grid" id="options-container">
+<!-- Options injected via JS -->
+</div>
+</div>
+
+<!-- Screen 3: End Result -->
+<div id="end-screen" class="screen">
+<h2>Permainan Selesai!</h2>
+<p style="margin-top: 10px;">Skor Akhir Anda:</p>
+<h1 style="font-size: 4rem; color: var(--primary-red); margin: 10px 0;" id="final-score">0</h1>
+
+<div id="badge-display" class="badge-container">
+<div class="badge-icon">🏅</div>
+<h3 style="color: #f57f17;">Ahli Nusantara</h3>
+<p>Pengetahuan Anda tentang Indonesia sangat luar biasa!</p>
+</div>
+
+<p id="feedback-message" style="margin-bottom: 20px; color: #555;"></p>
+
+<button class="btn-primary" onclick="initGame()">Main Lagi</button>
+</div>
+</div>
+
+<script>
+// --- DATA SOAL ---
+// Level 1: Mudah (Time: 20s)
+// Level 2: Sedang (Time: 15s)
+// Level 3: Sulit (Time: 10s)
+const questionsData = [
+// Level 1
+{ level: 1, question: "Apa warna bendera negara Indonesia?", options: ["Merah Biru", "Merah Putih", "Putih Merah", "Merah Kuning"], correct: 1 },
+{ level: 1, question: "Lambang negara Indonesia adalah...", options: ["Harimau", "Garuda Pancasila", "Elang Jawa", "Banteng"], correct: 1 },
+{ level: 1, question: "Ibukota negara Indonesia saat ini (2024) secara de jure berproses pindah ke...", options: ["Jakarta", "Surabaya", "Nusantara (IKN)", "Bandung"], correct: 2 },
+{ level: 1, question: "Lagu kebangsaan Indonesia adalah...", options: ["Padamu Negeri", "Indonesia Raya", "Halo-Halo Bandung", "Tanah Airku"], correct: 1 },
+
+// Level 2
+{ level: 2, question: "Siapakah presiden pertama Republik Indonesia?", options: ["Soeharto", "B.J. Habibie", "Ir. Soekarno", "Megawati"], correct: 2 },
+{ level: 2, question: "Tanggal berapakah Hari Kemerdekaan Indonesia diperingati?", options: ["17 Agustus", "28 Oktober", "1 Juni", "10 November"], correct: 0 },
+{ level: 2, question: "Rumah adat Gadang berasal dari provinsi...", options: ["Sumatera Utara", "Sumatera Barat", "Riau", "Jambi"], correct: 1 },
+{ level: 2, question: "Candi Borobudur merupakan candi peninggalan agama...", options: ["Hindu", "Islam", "Buddha", "Kristen"], correct: 2 },
+
+// Level 3
+{ level: 3, question: "Apa nama kerajaan Hindu tertua di Indonesia?", options: ["Majapahit", "Sriwijaya", "Kutai", "Tarumanegara"], correct: 2 },
+{ level: 3, question: "Naskah Sumpah Pemuda dibacakan pada tanggal...", options: ["20 Mei 1908", "28 Oktober 1928", "17 Agustus 1945", "1 Juni 1945"], correct: 1 },
+{ level: 3, question: "Siapakah pencipta lagu 'Indonesia Raya'?", options: ["Ismail Marzuki", "W.R. Supratman", "C. Simanjuntak", "H. Mutahar"], correct: 1 },
+{ level: 3, question: "Berapa jumlah bulu pada leher burung Garuda Pancasila?", options: ["17", "8", "19", "45"], correct: 3 }
+];
+
+// --- GAME STATE ---
+let currentQuestionIndex = 0;
+let score = 0;
+let timeLeft;
+let timerInterval;
+let isAnswering = false;
+
+// --- DOM ELEMENTS ---
+const startScreen = document.getElementById('start-screen');
+const gameScreen = document.getElementById('game-screen');
+const endScreen = document.getElementById('end-screen');
+
+const questionText = document.getElementById('question-text');
+const optionsContainer = document.getElementById('options-container');
+const timerDisplay = document.getElementById('timer');
+const scoreDisplay = document.getElementById('score');
+const levelDisplay = document.getElementById('level-display');
+const levelText = document.getElementById('current-level-text');
+const progressBar = document.getElementById('progress-bar');
+const finalScoreDisplay = document.getElementById('final-score');
+const badgeDisplay = document.getElementById('badge-display');
+const feedbackMessage = document.getElementById('feedback-message');
+
+// --- CORE FUNCTIONS ---
+
+function initGame() {
+score = 0;
+currentQuestionIndex = 0;
+updateScoreDisplay();
+showScreen('start-screen');
+}
+
+function showScreen(screenId) {
+document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+document.getElementById(screenId).classList.add('active');
+}
+
+function startGame() {
+score = 0;
+currentQuestionIndex = 0;
+updateScoreDisplay();
+showScreen('game-screen');
+loadQuestion();
+}
+
+function loadQuestion() {
+if (currentQuestionIndex >= questionsData.length) {
+endGame();
+return;
+}
+
+const q = questionsData[currentQuestionIndex];
+
+// Update UI Info
+questionText.textContent = q.question;
+levelDisplay.textContent = q.level;
+
+// Level Description & Timer Setting
+let maxTime;
+if (q.level === 1) {
+maxTime = 20;
+levelText.textContent = "Level 1 - Pemula";
+} else if (q.level === 2) {
+maxTime = 15;
+levelText.textContent = "Level 2 - Menengah";
+} else {
+maxTime = 10;
+levelText.textContent = "Level 3 - Ahli";
+}
+
+// Update Progress Bar
+const progress = (currentQuestionIndex / questionsData.length) * 100;
+progressBar.style.width = `${progress}%`;
+
+// Reset Options
+optionsContainer.innerHTML = '';
+q.options.forEach((opt, index) => {
+const btn = document.createElement('button');
+btn.className = 'btn-option';
+btn.textContent = opt;
+btn.onclick = () => checkAnswer(index, btn);
+optionsContainer.appendChild(btn);
+});
+
+// Start Timer
+isAnswering = false;
+startTimer(maxTime);
+}
+
+function startTimer(seconds) {
+clearInterval(timerInterval);
+timeLeft = seconds;
+timerDisplay.textContent = timeLeft;
+timerDisplay.classList.remove('danger');
+
+timerInterval = setInterval(() => {
+timeLeft--;
+timerDisplay.textContent = timeLeft;
+
+if (timeLeft <= 5) {
+timerDisplay.classList.add('danger');
+}
+
+if (timeLeft <= 0) {
+clearInterval(timerInterval);
+handleTimeOut();
+}
+}, 1000);
+}
+
+function checkAnswer(selectedIndex, btnElement) {
+if (isAnswering) return; // Prevent double clicks
+isAnswering = true;
+clearInterval(timerInterval);
+
+const currentQ = questionsData[currentQuestionIndex];
+const isCorrect = selectedIndex === currentQ.correct;
+const options = document.querySelectorAll('.btn-option');
+
+// Visual Feedback
+if (isCorrect) {
+btnElement.classList.add('correct');
+score += 10;
+} else {
+btnElement.classList.add('wrong');
+// Highlight the correct one
+options[currentQ.correct].classList.add('correct');
+score -= 5;
+}
+
+updateScoreDisplay();
+
+// Disable all buttons
+options.forEach(btn => btn.classList.add('disabled'));
+
+// Wait 1.5s then next question
+setTimeout(() => {
+currentQuestionIndex++;
+loadQuestion();
+}, 1500);
+}
+
+function handleTimeOut() {
+if (isAnswering) return;
+isAnswering = true;
+
+const options = document.querySelectorAll('.btn-option');
+const currentQ = questionsData[currentQuestionIndex];
+
+// Highlight correct answer even if timeout
+options[currentQ.correct].classList.add('correct');
+
+// Penalty for timeout
+score -= 5;
+updateScoreDisplay();
+
+options.forEach(btn => btn.classList.add('disabled'));
+
+setTimeout(() => {
+currentQuestionIndex++;
+loadQuestion();
+}, 1500);
+}
+
+function updateScoreDisplay() {
+scoreDisplay.textContent = score;
+}
+
+function endGame() {
+showScreen('end-screen');
+progressBar.style.width = '100%';
+finalScoreDisplay.textContent = score;
+
+// Logic Badge
+if (score > 80) {
+badgeDisplay.style.display = 'block';
+feedbackMessage.textContent = "Luar biasa! Kamu layak disebut Ahli Nusantara.";
+createConfetti();
+} else if (score > 40) {
+badgeDisplay.style.display = 'none';
+feedbackMessage.textContent = "Bagus! Terus belajar untuk mencapai level Ahli.";
+} else {
+badgeDisplay.style.display = 'none';
+feedbackMessage.textContent = "Jangan menyerah! Ayo coba lagi dan pelajari sejarah kita.";
+}
+}
+
+// Simple Confetti effect for high score (Optional Visual Polish)
+function createConfetti() {
+// Simplified logic: just imagining confetti
+// In a real robust app, we would use canvas, but let's keep it pure CSS/DOM if possible or skip to keep file small.
+// Let's rely on the badge display for reward.
+}
+
+// Initialize
+initGame();
+
+</script>
+</body>
+</html>
